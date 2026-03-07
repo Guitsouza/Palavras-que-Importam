@@ -1,42 +1,49 @@
 from collections import defaultdict
 import ast
 
-#abre o arquivo de texto com ast
-with open("amostras_para_teste.txt","r") as f:
+# abre o arquivo de texto com ast
+with open("amostras_para_teste.txt", "r") as f:
     conteudo = f.read()
+
 itemset = ast.literal_eval(conteudo)
 
 min_sup = 2
 
-#gera candidatos tam1
+
+# gera candidatos tam1
 def apriori_clausulasunitarias(itemset, min_sup):
     item_cont = defaultdict(int)
 
     for transaction in itemset:
         for item in transaction:
             item_cont[item] += 1
+
     itemset_1 = {
-        frozenset([item]): cont #frozenset foi usado pra transformar em um conjunto imutavel e usar como chave no dicionario
+        frozenset([item]): cont  # frozenset foi usado pra transformar em um conjunto imutavel e usar como chave no dicionario
         for item, cont in item_cont.items()
     }
+
     return itemset_1
 
-#gera candidatos de tamanho 2
+
+# gera candidatos de tamanho 2
 def gerar_candidatos_2(itemset, itemset_1, min_sup):
     candidatos = defaultdict(int)
     itens = list(itemset_1.keys())
 
     for i in range(len(itens)):
-        for j in range(i+1,len(itens)):
-            candidato = itens[i] | itens [j]
+        for j in range(i + 1, len(itens)):
+            candidato = itens[i] | itens[j]
+
             if len(candidato) == 2:
                 for t in itemset:
                     if candidato.issubset(t):
                         candidatos[candidato] += 1
+
     return {c: cont for c, cont in candidatos.items() if cont >= min_sup}
 
 
-#chama as funçoes e gera os itens frequentes e os candidatos tam2
+# chama as funçoes e gera os itens frequentes e os candidatos tam2
 itemset_1 = apriori_clausulasunitarias(itemset, min_sup)
 itemset_2 = gerar_candidatos_2(itemset, itemset_1, min_sup)
 
