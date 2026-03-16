@@ -2,19 +2,33 @@ from collections import defaultdict
 import ast
 import time
 
+
+# Inicia medição de tempo de execução
 start = time.perf_counter()
 
-with open("texto/amostras_periodicas.txt", "r") as f:
+print("\n===== Leitura do arquivo =====")
+
+with open("texto/amostras_periodicas.txt", "r", encoding="utf-8-sig") as f:
     conteudo = f.read()
 
-itemset = ast.literal_eval(conteudo)
+itemset = ast.literal_eval(conteudo.replace("]\n[", "],\n["))
+
+# Converte cada transação para set
 itemset = [set(t) for t in itemset]
 
+print(f"Total de transações carregadas: {len(itemset)}")
+
 min_sup = 2
+print(f"Suporte mínimo definido: {min_sup}")
 
 
+# -------------------------------------------------
+# Conta a frequência de cada item individual
+# e retorna os itens frequentes de tamanho 1
+# -------------------------------------------------
 def apriori_clausulasunitarias(itemset, min_sup):
-    start1 = time.perf_counter()
+
+    print("\n===== Gerando itemsets de tamanho 1 =====")
 
     item_cont = defaultdict(int)
 
@@ -26,56 +40,116 @@ def apriori_clausulasunitarias(itemset, min_sup):
 
     for item, cont in item_cont.items():
         if cont >= min_sup:
-            chave = frozenset([item])
-            itemset_1[chave] = cont
+            itemset_1[frozenset([item])] = cont
 
-    end1 = time.perf_counter()
+    print(f"Itens frequentes encontrados: {len(itemset_1)}")
 
-    return itemset_1, end1 - start1
+    return itemset_1
 
 
-def gerar_candidatos_2(itemset, itemset_1, min_sup):
-    start2 = time.perf_counter()
+# -------------------------------------------------
+# Gera candidatos de tamanho k a partir dos
+# itemsets frequentes de tamanho k-1
+# -------------------------------------------------
+def gerar_candidatos_k(Lk_menos_1, k):
 
-    candidatos = defaultdict(int)
-    itens = list(itemset_1.keys())
+    print(f"\nGerando candidatos de tamanho {k}")
+
+    candidatos = []
+    itens = list(Lk_menos_1.keys())
 
     for i in range(len(itens)):
         for j in range(i + 1, len(itens)):
+
             candidato = itens[i] | itens[j]
 
-            for t in itemset:
-                if candidato.issubset(t):
-                    candidatos[candidato] += 1
+            if len(candidato) == k:
+                candidatos.append(candidato)
 
-    end2 = time.perf_counter()
+    print(f"Candidatos gerados: {len(candidatos)}")
 
-    candidatos_filtrados = {c: cont for c, cont in candidatos.items() if cont >= min_sup}
-
-    return candidatos_filtrados, end2 - start2
+    return candidatos
 
 
-itemset_1, tempo1 = apriori_clausulasunitarias(itemset, min_sup)
+# -------------------------------------------------
+# Conta o suporte dos candidatos nas transações
+# e retorna apenas os que atingem o suporte mínimo
+# -------------------------------------------------
+def contar_suporte(itemset, candidatos, min_sup):
 
-itemset_2, tempo2 = gerar_candidatos_2(itemset, itemset_1, min_sup)
+    print("Contando suporte dos candidatos...")
 
-menor_item1 = min(itemset_1, key=itemset_1.get)
+    contagem = defaultdict(int)
 
-maior_item1 = max(itemset_1, key=itemset_1.get)
+    if not candidatos:
+        print("Nenhum candidato para avaliar.")
+        return {}
 
-menor_item2 = min(itemset_2, key=itemset_2.get)
+    k = len(next(iter(candidatos)))
 
-maior_item2 = max(itemset_2, key=itemset_2.get)
+    for t in itemset:
+        if len(t) < k:
+            continue
 
-print(f"Quantidade de candidatos de tamanho 1: {len(itemset_1)}")
-print(f"\nQuantidade de candidatos de tamanho 2: {len(itemset_2)}")
-print(f"\nItem com menor suporte do itemset_1: {menor_item1} -> {itemset_1[menor_item1]}")
-print(f"\nItem com maior suporte do itemset_1: {maior_item1} -> {itemset_1[maior_item1]}")
-print(f"\nItem com menor suporte do itemset_2: {menor_item2} -> {itemset_2[menor_item2]}")
-print(f"\nItem com maior suporte do itemset_2: {maior_item2} -> {itemset_2[maior_item2]}")
+        for c in candidatos:
+            if c.issubset(t):
+                contagem[c] += 1
+
+    frequentes = {
+        c: cont
+        for c, cont in contagem.items()
+        if cont >= min_sup
+    }
+
+    print(f"Itemsets frequentes encontrados: {len(frequentes)}")
+
+    return frequentes
+
+
+# -------------------------------------------------
+# Implementação principal do algoritmo Apriori
+# que gera iterativamente itemsets frequentes
+# -------------------------------------------------
+def apriori(itemset, min_sup):
+
+    print("\n===== Iniciando algoritmo Apriori =====")
+
+    k = 1
+    Lk = apriori_clausulasunitarias(itemset, min_sup)
+
+    ultimo_frequente = Lk
+
+    while Lk:
+
+        k += 1
+        print(f"\n----- Iteração k = {k} -----")
+
+        candidatos = gerar_candidatos_k(Lk, k)
+
+        Lk = contar_suporte(itemset, candidatos, min_sup)
+
+        if Lk:
+            ultimo_frequente = Lk
+
+    print("\nFim das iterações.")
+
+    return ultimo_frequente
+
+
+print("\n===== Execução do Apriori =====")
+
+maiores_conjuntos = apriori(itemset, min_sup)
+
+print("\n===== Resultado Final =====")
+
+tamanho = len(next(iter(maiores_conjuntos)))
+
+print(f"\nConjuntos frequentes de tamanho {tamanho}:")
+
+for conjunto, cont in maiores_conjuntos.items():
+    print(f"{set(conjunto)} -> {cont} ocorrencias")
 
 end = time.perf_counter()
 
-print(f"\nTempo de execução de apriori_clausulasunitarias: {tempo1:.6f} segundos")
-print(f"\nTempo de execução de gerar_candidatos_2: {tempo2:.6f} segundos")
-print(f"\nTempo total de execução: {end - start:.6f} segundos\n")
+print("\n===== Estatísticas =====")
+print(f"Tempo de execução: {end - start:.6f} segundos")
