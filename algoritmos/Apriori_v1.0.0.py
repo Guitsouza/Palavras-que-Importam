@@ -1,12 +1,8 @@
 from collections import defaultdict
 from itertools import combinations
-import ast
 import time
 
-
 start = time.perf_counter()
-
-procurado = ["óleo", "açúcar"]
 
 with open("texto/receita.txt", "r", encoding="utf-8-sig") as f:
 
@@ -31,9 +27,6 @@ with open("texto/receita.txt", "r", encoding="utf-8-sig") as f:
 
         itemset.append(set(ingredientes))
 
-procurado_set = set(p.lower() for p in procurado)
-itemset = [t for t in itemset if procurado_set.issubset(t)]
-
 min_sup = 2
 
 
@@ -44,35 +37,35 @@ def apriori_clausulasunitarias(itemset, min_sup):
         for item in transaction:
             item_cont[item] += 1
 
-    itemset_1 = {}
-
-    for item, cont in item_cont.items():
-        if cont >= min_sup:
-            itemset_1[frozenset([item])] = cont
-
-    return itemset_1
+    return {
+        frozenset([item]): cont
+        for item, cont in item_cont.items()
+        if cont >= min_sup
+    }
 
 
 def gerar_candidatos_k(Lk_menos_1, k):
     candidatos = []
+
     itens = list(Lk_menos_1.keys())
     Lk_menos_1_sets = set(Lk_menos_1.keys())
 
     for i in range(len(itens)):
         for j in range(i + 1, len(itens)):
+
             candidato = itens[i] | itens[j]
 
             if len(candidato) == k:
-                
-                # 🔥 PODA APRIORI
-                todos_subconjuntos_frequentes = True
+
+                # poda apriori
+                valido = True
 
                 for subset in combinations(candidato, k - 1):
                     if frozenset(subset) not in Lk_menos_1_sets:
-                        todos_subconjuntos_frequentes = False
+                        valido = False
                         break
 
-                if todos_subconjuntos_frequentes:
+                if valido:
                     candidatos.append(candidato)
 
     return candidatos
@@ -87,11 +80,11 @@ def contar_suporte(itemset, candidatos, min_sup):
     k = len(next(iter(candidatos)))
 
     for t in itemset:
+
         if len(t) < k:
             continue
 
         for c in candidatos:
-            
             if c.issubset(t):
                 contagem[c] += 1
 
@@ -102,42 +95,51 @@ def contar_suporte(itemset, candidatos, min_sup):
     }
 
 
-def apriori(itemset, min_sup, procurado_set):
+def apriori(itemset, min_sup):
+
+    todos_frequentes = {}
+
     k = 1
     Lk = apriori_clausulasunitarias(itemset, min_sup)
 
-    ultimo_frequente = Lk
-
     while Lk:
-        k += 1  
+
+        todos_frequentes.update(Lk)
+
+        k += 1
 
         candidatos = gerar_candidatos_k(Lk, k)
+
         Lk = contar_suporte(itemset, candidatos, min_sup)
 
-        if Lk:
-            ultimo_frequente = Lk
-
-    return ultimo_frequente
+    return todos_frequentes
 
 
-maiores_conjuntos = apriori(itemset, min_sup, procurado_set)
+frequentes = apriori(itemset, min_sup)
 
-print(
-    f"\nConjuntos frequentes de tamanho "
-    f"{len(next(iter(maiores_conjuntos)))}:"
-)
+print("\nTodos os conjuntos frequentes:\n")
 
-for conjunto, cont in maiores_conjuntos.items():
-    print(f"{set(conjunto)}: {cont} ocorrencias")
+tamanho_atual = 0
 
-conjunto_mais_frequente = max(maiores_conjuntos.items(), key=lambda x: x[1])
-conjunto, cont = conjunto_mais_frequente
+with open("conjuntos_frequentes.txt", "w", encoding="utf-8") as arquivo:
 
-print("\nConjunto mais frequente:")
-print(f"{set(conjunto)}: {cont} ocorrencias")
+    for conjunto, cont in sorted(
+        frequentes.items(),
+        key=lambda x: (len(x[0]), x[1])
+    ):
 
-with open("texto/resultado.txt", "w", encoding="utf-8") as f:
-    f.write(f"{list(conjunto)}\n")
+        tamanho = len(conjunto)
+
+        if tamanho != tamanho_atual:
+            tamanho_atual = tamanho
+
+            print()
+            arquivo.write("\n")
+
+        linha = f"{set(conjunto)}: {cont}"
+
+        print(linha)
+        arquivo.write(linha + "\n")
 
 end = time.perf_counter()
 
