@@ -4,7 +4,7 @@ import time
 
 start = time.perf_counter()
 
-with open("texto/receita.txt", "r", encoding="utf-8-sig") as f:
+with open("texto/receitas_geradas.txt", "r", encoding="utf-8-sig") as f:
 
     itemset = []
 
@@ -78,14 +78,19 @@ def contar_suporte(itemset, candidatos, min_sup):
 
     k = len(next(iter(candidatos)))
 
+    candidatos_set = set(candidatos)
+
     for t in itemset:
 
         if len(t) < k:
             continue
 
-        for c in candidatos:
-            if c.issubset(t):
-                contagem[c] += 1
+        for subset in combinations(t, k):
+
+            fs = frozenset(subset)
+
+            if fs in candidatos_set:
+                contagem[fs] += 1
 
     return {
         c: cont
@@ -120,7 +125,7 @@ print("\nTodos os conjuntos frequentes:\n")
 
 tamanho_atual = 0
 
-with open("conjuntos_frequentes.txt", "w", encoding="utf-8") as arquivo:
+with open("texto/conjuntos_frequentes.txt", "w", encoding="utf-8") as arquivo:
 
     for conjunto, cont in sorted(
         frequentes.items(),
