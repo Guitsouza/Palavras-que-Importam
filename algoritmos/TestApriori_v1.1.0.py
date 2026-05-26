@@ -11,7 +11,7 @@ print("\n===== Leitura do arquivo =====")
 
 itemset = []
 
-with open("texto/receita.txt", "r", encoding="utf-8-sig") as f:
+with open("texto/receitas_geradas.txt", "r", encoding="utf-8-sig") as f:
 
     for linha in f:
         linha = linha.strip()
@@ -42,6 +42,7 @@ min_sup = 2
 
 print(f"Suporte mínimo definido: {min_sup}")
 
+
 # =================================================
 # Conta frequência dos itens individuais
 # e retorna os itemsets frequentes de tamanho 1
@@ -56,12 +57,11 @@ def apriori_clausulasunitarias(itemset, min_sup):
         for item in transaction:
             item_cont[item] += 1
 
-    itemset_1 = {}
-
-    for item, cont in item_cont.items():
-
-        if cont >= min_sup:
-            itemset_1[frozenset([item])] = cont
+    itemset_1 = {
+        frozenset([item]): cont
+        for item, cont in item_cont.items()
+        if cont >= min_sup
+    }
 
     print(f"Itens frequentes encontrados: {len(itemset_1)}")
 
@@ -76,7 +76,7 @@ def gerar_candidatos_k(Lk_menos_1, k):
 
     print(f"\nGerando candidatos de tamanho {k}")
 
-    candidatos = []
+    candidatos = set()
 
     itens = list(Lk_menos_1.keys())
 
@@ -104,7 +104,7 @@ def gerar_candidatos_k(Lk_menos_1, k):
                         break
 
                 if valido:
-                    candidatos.append(candidato)
+                    candidatos.add(frozenset(candidato))
 
     print(f"Candidatos gerados: {len(candidatos)}")
 
@@ -127,16 +127,21 @@ def contar_suporte(itemset, candidatos, min_sup):
 
     k = len(next(iter(candidatos)))
 
+    candidatos_set = set(candidatos)
+
     for t in itemset:
 
         # ignora transações menores que k
         if len(t) < k:
             continue
 
-        for c in candidatos:
+        # gera apenas subconjuntos do tamanho correto
+        for subset in combinations(t, k):
 
-            if c.issubset(t):
-                contagem[c] += 1
+            fs = frozenset(subset)
+
+            if fs in candidatos_set:
+                contagem[fs] += 1
 
     frequentes = {
         c: cont
