@@ -45,7 +45,7 @@ def apriori_clausulasunitarias(itemset, min_sup):
 
 
 def gerar_candidatos_k(Lk_menos_1, k):
-    candidatos = []
+    candidatos = set()
 
     itens = list(Lk_menos_1.keys())
     Lk_menos_1_sets = set(Lk_menos_1.keys())
@@ -57,7 +57,6 @@ def gerar_candidatos_k(Lk_menos_1, k):
 
             if len(candidato) == k:
 
-                # poda apriori
                 valido = True
 
                 for subset in combinations(candidato, k - 1):
@@ -66,7 +65,7 @@ def gerar_candidatos_k(Lk_menos_1, k):
                         break
 
                 if valido:
-                    candidatos.append(candidato)
+                    candidatos.add(frozenset(candidato))
 
     return candidatos
 
