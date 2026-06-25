@@ -8,10 +8,10 @@ import time
 # python Pre_filtragem_v1.py receitas separadas
 
 if len(sys.argv) < 3:
-    print("Você precisa passar argumentos: python Pre_filtragem_v1.py <pasta de origem> <pasta de destino>")
+    print("Você precisa passar argumentos: python Filtragem_PDF_v1.0.0.py <pasta de origem> <pasta de destino>")
     sys.exit(1)
 
-conjunto_alvo = ["açúcar", "farinha", "ovo"]
+conjunto_alvo = ['amido de milho', 'ovos', 'gemas', 'farinha de trigo', 'leite', 'abacaxi', 'açúcar']
 
 
 def remover_acentos(texto_original):
@@ -70,8 +70,8 @@ for i, caminho_pdf in enumerate(lista_pdfs, start=1):
                 break
 
     if arquivo_contem_palavras:
-        shutil.move(str(caminho_pdf), diretorio_destino / caminho_pdf.name)
-        print(f"Movido: {caminho_pdf.name}", flush=True)
+        shutil.copy2(str(caminho_pdf), diretorio_destino / caminho_pdf.name)
+        print(f"Copiado: {caminho_pdf.name}", flush=True)
 
 
 tempo_total = time.time() - inicio
