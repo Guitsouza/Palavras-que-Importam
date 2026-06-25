@@ -145,6 +145,37 @@ with open("texto/conjuntos_frequentes.txt", "w", encoding="utf-8") as arquivo:
         print(linha)
         arquivo.write(linha + "\n")
 
+print("\nDigite os elementos separados por vírgula:")
+entrada = input("> ")
+
+elementos = frozenset(
+    e.strip().lower()
+    for e in entrada.split(",")
+    if e.strip()
+)
+
+candidatos = {
+    conjunto: suporte
+    for conjunto, suporte in frequentes.items()
+    if elementos.issubset(conjunto)
+}
+
+if candidatos:
+    maior_tamanho = max(len(c) for c in candidatos)
+
+    maiores = {
+        c: s
+        for c, s in candidatos.items()
+        if len(c) == maior_tamanho
+    }
+
+    print("\nMaior conjunto frequente contendo os elementos informados:")
+
+    for conjunto, suporte in maiores.items():
+        print(f"{set(conjunto)}: {suporte}")
+else:
+    print("\nNenhum conjunto frequente contém todos os elementos informados.")
+
 end = time.perf_counter()
 
 print(f"\nTempo de execução: {end - start:.6f} segundos")
