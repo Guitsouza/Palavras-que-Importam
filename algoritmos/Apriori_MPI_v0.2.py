@@ -1,3 +1,4 @@
+
 from collections import Counter
 from itertools import combinations
 from pathlib import Path
@@ -73,10 +74,11 @@ def gerar_candidatos(frequentes):
 
 def contar_suporte_local(transacoes, candidatos):
     contagens = Counter()
+    candidatos = [(candidato, set(candidato)) for candidato in candidatos]
 
     for transacao in transacoes:
-        for candidato in candidatos:
-            if set(candidato).issubset(transacao):
+        for candidato, itens in candidatos:
+            if itens.issubset(transacao):
                 contagens[candidato] += 1
 
     return dict(contagens)
@@ -96,6 +98,7 @@ def executar_apriori():
         print(f"Transações: {len(transacoes)}")
         print(f"Processos MPI: {size}")
     else:
+        transacoes = None
         partes = None
 
     transacoes_locais = comm.scatter(partes, root=0)
@@ -116,8 +119,17 @@ def executar_apriori():
     todos_frequentes = {}
 
     while candidatos:
+        partes_candidatos = [
+            candidatos[indice::size]
+            for indice in range(size)
+        ] if rank == 0 else None
+
+        candidatos_locais = comm.scatter(
+            partes_candidatos, root=0
+        )
+
         contagens_locais = contar_suporte_local(
-            transacoes_locais, candidatos
+            transacoes_locais, candidatos_locais
         )
 
         contagens_processos = comm.gather(
