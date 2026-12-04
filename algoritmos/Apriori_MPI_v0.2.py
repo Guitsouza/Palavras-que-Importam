@@ -118,17 +118,12 @@ def executar_apriori():
     todos_frequentes = {}
 
     while candidatos:
-        partes_candidatos = [
-            candidatos[indice::size]
-            for indice in range(size)
-        ] if rank == 0 else None
-
-        candidatos_locais = comm.scatter(
-            partes_candidatos, root=0
-        )
-
+        # CORREÇÃO: todos os processos avaliam TODOS os candidatos
+        # contra as suas transações locais. O suporte global é obtido
+        # somando as contagens parciais via gather no root. Assim o
+        # resultado independe do número de processos.
         contagens_locais = contar_suporte_local(
-            transacoes_locais, candidatos_locais
+            transacoes_locais, candidatos
         )
 
         contagens_processos = comm.gather(
