@@ -125,7 +125,7 @@ def executar_apriori():
         )
 
         if rank == 0:
-            contagens_globais = numpy.zeros(len(candidatos), dtype=numpyp.int64)
+            contagens_globais = numpy.zeros(len(candidatos), dtype=numpy.int64)
         else:
             contagens_globais = None
 
