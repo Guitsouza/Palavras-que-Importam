@@ -73,26 +73,16 @@ def gerar_candidatos(frequentes):
 
 
 def contar_suporte_local(transacoes, candidatos):
-    contagens = np.zeros(len(candidatos), dtype=np.int64)
+    contagens = numpy.zeros(len(candidatos), dtype=numpy.int64)
 
-    candidatos_convertidos = [
-        (candidato, frozenset(candidato))
-        for candidato in candidatos
-    ]
+    candidatos_convertidos = [(candidato, frozenset(candidato)) for candidato in candidatos]
 
     for transacao in transacoes:
-        for indice, (candidato, itens) in enumerate(
-            candidatos_convertidos
-        ):
+        for indice, (candidato, itens) in enumerate(candidatos_convertidos):
             if itens.issubset(transacao):
                 contagens[indice] += 1
 
-    return {
-        candidato: int(contagens[indice])
-        for indice, (candidato, _) in enumerate(
-            candidatos_convertidos
-        )
-    }
+    return contagens
 
 
 def executar_apriori():
@@ -135,9 +125,7 @@ def executar_apriori():
         )
 
         if rank == 0:
-            contagens_globais = np.zeros(
-                len(candidatos), dtype=np.int64
-            )
+            contagens_globais = numpy.zeros(len(candidatos), dtype=numpyp.int64)
         else:
             contagens_globais = None
 
