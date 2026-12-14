@@ -2,6 +2,7 @@ from collections import Counter
 from itertools import combinations
 from pathlib import Path
 from mpi4py import MPI
+import numpy
 import time
 
 ARQUIVO_ENTRADA = Path("texto/receitas_geradas.txt")
@@ -72,15 +73,26 @@ def gerar_candidatos(frequentes):
 
 
 def contar_suporte_local(transacoes, candidatos):
-    contagens = Counter()
-    candidatos = [(candidato, set(candidato)) for candidato in candidatos]
+    contagens = np.zeros(len(candidatos), dtype=np.int64)
+
+    candidatos_convertidos = [
+        (candidato, frozenset(candidato))
+        for candidato in candidatos
+    ]
 
     for transacao in transacoes:
-        for candidato, itens in candidatos:
+        for indice, (candidato, itens) in enumerate(
+            candidatos_convertidos
+        ):
             if itens.issubset(transacao):
-                contagens[candidato] += 1
+                contagens[indice] += 1
 
-    return dict(contagens)
+    return {
+        candidato: int(contagens[indice])
+        for indice, (candidato, _) in enumerate(
+            candidatos_convertidos
+        )
+    }
 
 
 def executar_apriori():
@@ -118,28 +130,24 @@ def executar_apriori():
     todos_frequentes = {}
 
     while candidatos:
-        # CORREÇÃO: todos os processos avaliam TODOS os candidatos
-        # contra as suas transações locais. O suporte global é obtido
-        # somando as contagens parciais via gather no root. Assim o
-        # resultado independe do número de processos.
         contagens_locais = contar_suporte_local(
             transacoes_locais, candidatos
         )
 
-        contagens_processos = comm.gather(
-            contagens_locais, root=0
-        )
+        if rank == 0:
+            contagens_globais = np.zeros(
+                len(candidatos), dtype=np.int64
+            )
+        else:
+            contagens_globais = None
+
+        comm.Reduce(contagens_locais, contagens_globais, op=MPI.SUM, root=0)
 
         if rank == 0:
-            contagens_globais = Counter()
-
-            for contagens in contagens_processos:
-                contagens_globais.update(contagens)
-
             frequentes = {
-                candidato: contagens_globais[candidato]
-                for candidato in candidatos
-                if contagens_globais[candidato] >= MIN_SUP
+                candidato: int(suporte)
+                for candidato, suporte in zip(candidatos, contagens_globais)
+                if suporte >= MIN_SUP
             }
 
             todos_frequentes.update(frequentes)
